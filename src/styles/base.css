@@ -1,0 +1,69 @@
+@layer base {
+  :root {
+    color: var(--plum);
+    background: var(--cream);
+    font-family: var(--font-body);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  body {
+    min-width: 320px;
+    background: var(--cream);
+  }
+  /* Header / page / footer column; the page grows so the footer sits at the bottom of short pages. */
+  #root {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+  }
+  #root > main {
+    flex: 1;
+  }
+  * {
+    scrollbar-color: var(--red) var(--cream);
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    cursor: pointer;
+  }
+  ::selection {
+    color: var(--cream);
+    background: var(--red);
+  }
+  :focus-visible {
+    outline: 3px solid var(--red);
+    outline-offset: 3px;
+  }
+  /* Set by <Modal> while a dialog is open. */
+  html.modal-open {
+    overflow: hidden;
+    padding-right: var(--scrollbar-comp, 0);
+  }
+}
+
+.eyebrow {
+  display: block;
+  margin-bottom: 14px;
+  font: 500 12px/1.2 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.label {
+  font: 500 11px/1.3 var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: var(--line-thin);
+  border-radius: 50%;
+  background: var(--rarity, var(--cream));
+}

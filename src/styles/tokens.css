@@ -1,0 +1,61 @@
+:root {
+  /* Palette */
+  --cream: #fff2d8;
+  --paper: #fffaf0;
+  --red: #f04438;
+  --red-deep: #bd342d;
+  --plum: #30203d;
+  --plum-soft: #584762;
+  --ink: #211b27;
+  --yellow: #ffd84d;
+  --mint: #a9e8c5;
+  --lavender: #c8b8ff;
+  --sand: #e9dfcd;
+  --sky: #66d9df;
+
+  /* Type */
+  --font-display: Bungee, "Arial Black", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  --font-body: "Space Grotesk", system-ui, sans-serif;
+
+  /* Lines, corners, shadows */
+  --line-thin: 2px solid var(--plum);
+  --line: 3px solid var(--plum);
+  --line-thick: 5px solid var(--plum);
+  --radius-sm: 6px;
+  --radius: 12px;
+  --radius-lg: 18px;
+  --shadow-xs: 2px 2px 0 var(--plum);
+  --shadow-sm: 3px 3px 0 var(--plum);
+  --shadow: 6px 6px 0 var(--plum);
+  --shadow-lg: 10px 10px 0 var(--plum);
+
+  /* Layout & motion */
+  --gutter: clamp(16px, 5vw, 80px);
+  --header-h: 76px;
+  --ease-pop: cubic-bezier(0.2, 0.9, 0.2, 1.2);
+}
+
+/* Rarity theming: any element with data-rarity exposes --rarity (fill) and --rarity-strong (accent). */
+[data-rarity="common"] {
+  --rarity: #ffefd2;
+  --rarity-strong: #d79b5b;
+}
+[data-rarity="uncommon"] {
+  --rarity: var(--mint);
+  --rarity-strong: #3fae78;
+}
+[data-rarity="rare"] {
+  --rarity: var(--lavender);
+  --rarity-strong: #7c5cff;
+}
+[data-rarity="absurd"] {
+  --rarity: var(--yellow);
+  --rarity-strong: var(--red);
+}
+
+@media (max-width: 720px) {
+  :root {
+    --header-h: 64px;
+  }
+}

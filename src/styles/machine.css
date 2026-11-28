@@ -1,0 +1,650 @@
+/*
+ * The vending machine is drawn on a 400-unit-wide canvas and scales as one illustration.
+ * `.machine-frame` is a size container; `--u` is 1/400 of its width, so every length
+ * below is written as calc(N * var(--u)). Readable text gets a px floor via max().
+ * The frame's width comes from --machine-width (set by the scene).
+ *
+ * Proportions follow a real snack machine (~1.8 m tall, ~1 m wide): the cabinet is 360u
+ * wide and ~660u tall. Physical model: stickers lie flat (no drop shadow), items rest on
+ * shelf ledges inside wire coils, and the wrap's bottom edge is the bottom of the feet,
+ * i.e. the ground line.
+ */
+.machine-frame {
+  container-type: inline-size;
+  width: var(--machine-width, 350px);
+}
+.machine-wrap {
+  --u: calc(100cqi / 400);
+  position: relative;
+  padding: calc(12 * var(--u)) calc(20 * var(--u)) calc(18 * var(--u));
+}
+
+/* ---------- On the pavement ---------- */
+.machine-ground {
+  position: absolute;
+  right: calc(20 * var(--u));
+  bottom: 0;
+  left: calc(20 * var(--u));
+  height: 0;
+  pointer-events: none;
+}
+/* Sun is up-left behind the street, so the shadow falls toward us and to the right. */
+.machine-cast {
+  position: absolute;
+  top: calc(-3 * var(--u));
+  right: 0;
+  left: calc(4 * var(--u));
+  height: calc(118 * var(--u));
+  border-radius: 0 0 calc(30 * var(--u)) calc(30 * var(--u));
+  background: rgb(48 32 61 / 0.16);
+  transform: skewX(50deg);
+  transform-origin: top;
+}
+/* At night the lit window throws a warm pool of light onto the pavement instead. */
+.machine-spill {
+  position: absolute;
+  top: calc(-30 * var(--u));
+  left: -40%;
+  width: 180%;
+  height: calc(150 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 226 160 / 0.42), rgb(255 226 160 / 0.14) 60%, rgb(255 226 160 / 0));
+  opacity: 0;
+}
+.machine-contact {
+  position: absolute;
+  top: calc(-10 * var(--u));
+  right: -3%;
+  left: -3%;
+  height: calc(20 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(48 32 61 / 0.5), rgb(48 32 61 / 0));
+}
+
+/* ---------- Feet (drawn before the cabinet so it overlaps their tops) ---------- */
+.machine-feet {
+  position: absolute;
+  right: calc(20 * var(--u));
+  bottom: 0;
+  left: calc(20 * var(--u));
+  height: calc(22 * var(--u));
+}
+.machine-feet i {
+  position: absolute;
+  bottom: 0;
+  width: calc(46 * var(--u));
+  height: 100%;
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-top: 0;
+  border-radius: 0 0 calc(7 * var(--u)) calc(7 * var(--u));
+  background: linear-gradient(90deg, #5a4870, #3a2b4c);
+}
+.machine-feet i:nth-child(1) {
+  left: calc(28 * var(--u));
+}
+.machine-feet i:nth-child(2) {
+  right: calc(28 * var(--u));
+}
+
+/* ---------- Cabinet: cel-shaded, lit from the left ---------- */
+.machine {
+  position: relative;
+  padding: calc(12 * var(--u));
+  border: calc(5 * var(--u)) solid var(--plum);
+  border-radius: calc(16 * var(--u)) calc(16 * var(--u)) calc(10 * var(--u)) calc(10 * var(--u));
+  background: var(--red);
+  box-shadow:
+    inset calc(11 * var(--u)) 0 0 rgb(255 255 255 / 0.16),
+    inset calc(-15 * var(--u)) 0 0 rgb(48 32 61 / 0.15),
+    inset 0 calc(-9 * var(--u)) 0 rgb(48 32 61 / 0.12);
+}
+
+/* Backlit brand panel */
+.machine-header {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(58 * var(--u));
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-radius: calc(10 * var(--u));
+  background: linear-gradient(#fff6d2, var(--yellow) 70%);
+  box-shadow:
+    inset 0 calc(-6 * var(--u)) 0 rgb(48 32 61 / 0.12),
+    inset 0 calc(4 * var(--u)) 0 rgb(255 255 255 / 0.55);
+}
+.header-logo {
+  color: var(--plum);
+  font: 400 calc(25 * var(--u)) / 1 var(--font-display);
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.header-logo b {
+  color: var(--red);
+  font-weight: 400;
+}
+.header-meta {
+  position: absolute;
+  top: calc(4 * var(--u));
+  right: calc(7 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(4 * var(--u));
+  color: var(--plum);
+  font: 500 max(5px, calc(6.5 * var(--u))) / 1 var(--font-mono);
+}
+.status-light {
+  width: calc(8 * var(--u));
+  height: calc(8 * var(--u));
+  border: calc(1.5 * var(--u)) solid var(--plum);
+  border-radius: 50%;
+  background: var(--mint);
+  box-shadow: 0 0 0 calc(3 * var(--u)) #a9e8c540;
+}
+
+.machine-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(92 * var(--u));
+  gap: calc(10 * var(--u));
+  margin-top: calc(10 * var(--u));
+}
+
+/* ---------- Display window: 4 shelves × 3 slots ---------- */
+.machine-glass {
+  position: relative;
+  padding: calc(8 * var(--u)) calc(10 * var(--u)) calc(6 * var(--u));
+  overflow: hidden;
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-radius: calc(10 * var(--u));
+  background: linear-gradient(#fffaf0, #f1e0c6);
+  box-shadow:
+    inset 0 0 0 calc(6 * var(--u)) var(--mint),
+    inset 0 calc(14 * var(--u)) calc(18 * var(--u)) rgb(48 32 61 / 0.2);
+  transition: box-shadow 0.25s ease;
+}
+.shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  height: calc(84 * var(--u));
+}
+/* The metal ledge the items stand on, with its shadow on the back wall. */
+.shelf::after {
+  content: "";
+  position: absolute;
+  right: calc(-10 * var(--u));
+  bottom: 0;
+  left: calc(-10 * var(--u));
+  z-index: 1;
+  height: calc(10 * var(--u));
+  border-block: calc(2 * var(--u)) solid var(--plum);
+  background: linear-gradient(#efe6d8, #c9bba5);
+  box-shadow: 0 calc(5 * var(--u)) 0 rgb(48 32 61 / 0.13);
+}
+.slot {
+  position: relative;
+}
+/* Contact shadow where the item meets the ledge */
+.slot::before {
+  content: "";
+  position: absolute;
+  right: 20%;
+  bottom: calc(8 * var(--u));
+  left: 20%;
+  height: calc(5 * var(--u));
+  border-radius: 50%;
+  background: rgb(48 32 61 / 0.25);
+}
+.slot.is-empty::before {
+  display: none;
+}
+/* Art feet sit at ~156/200 of the box: at 80u that's 17.6u up, which lands them on the 10u ledge. */
+.slot .collectible-art {
+  position: absolute;
+  bottom: calc(-7.6 * var(--u));
+  left: 50%;
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
+  translate: -50% 0;
+  animation: restock-in 0.45s var(--ease-pop) calc(var(--i) * 40ms) both;
+}
+.slot .art-halo,
+.slot .art-ground,
+.slot .art-sparkle,
+.tray-item .art-halo,
+.tray-item .art-sparkle {
+  display: none;
+}
+.coil {
+  position: absolute;
+  bottom: calc(8 * var(--u));
+  left: 50%;
+  width: calc(58 * var(--u));
+  height: calc(48 * var(--u));
+  overflow: visible;
+  translate: -50% 0;
+}
+.coil-outline {
+  fill: none;
+  stroke: var(--plum);
+  stroke-width: 4.4;
+}
+.coil-wire {
+  fill: none;
+  stroke: #d8d2df;
+  stroke-width: 2.2;
+}
+.coil-back {
+  opacity: 0.55;
+}
+.slot-label {
+  position: absolute;
+  bottom: calc(1.5 * var(--u));
+  left: 50%;
+  z-index: 2;
+  padding: calc(0.5 * var(--u)) calc(3 * var(--u));
+  border: calc(1 * var(--u)) solid var(--plum);
+  background: var(--cream);
+  color: var(--plum);
+  font: 500 max(5px, calc(6.5 * var(--u))) / 1 var(--font-mono);
+  translate: -50% 0;
+}
+.glass-shine {
+  position: absolute;
+  top: -30%;
+  left: 14%;
+  z-index: 4;
+  width: calc(16 * var(--u));
+  height: 160%;
+  background: rgb(255 255 255 / 0.36);
+  transform: rotate(16deg);
+  pointer-events: none;
+}
+.glass-shine.is-thin {
+  left: 26%;
+  width: calc(5 * var(--u));
+  background: rgb(255 255 255 / 0.3);
+}
+
+/* ---------- Control panel ---------- */
+.control-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(8 * var(--u)) calc(7 * var(--u));
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-radius: calc(10 * var(--u));
+  background: var(--yellow);
+  box-shadow:
+    inset calc(5 * var(--u)) calc(5 * var(--u)) 0 rgb(255 255 255 / 0.35),
+    inset calc(-5 * var(--u)) calc(-5 * var(--u)) 0 rgb(48 32 61 / 0.1);
+}
+.panel-lcd {
+  display: grid;
+  width: 100%;
+  padding: calc(4 * var(--u)) calc(6 * var(--u));
+  border: calc(3 * var(--u)) solid var(--plum);
+  border-radius: calc(5 * var(--u));
+  background: #1c2a24;
+  color: var(--mint);
+  text-shadow: 0 0 4px rgb(169 232 197 / 0.6);
+  font-family: var(--font-mono);
+  line-height: 1;
+}
+.panel-lcd span {
+  font-size: max(4.5px, calc(6 * var(--u)));
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+.panel-lcd b {
+  font-size: max(8px, calc(15 * var(--u)));
+  font-weight: 500;
+  text-align: right;
+}
+.panel-coin {
+  display: grid;
+  justify-items: center;
+  gap: calc(4 * var(--u));
+}
+.coin-slot {
+  width: calc(10 * var(--u));
+  height: calc(28 * var(--u));
+  border: calc(3 * var(--u)) solid var(--plum);
+  border-radius: calc(5 * var(--u));
+  background: var(--ink);
+  box-shadow: 0 0 0 calc(4 * var(--u)) #c9c2d1;
+}
+.panel-coin small,
+.coin-return {
+  color: var(--plum);
+  font: 500 max(4px, calc(5.5 * var(--u))) / 1.2 var(--font-mono);
+  text-align: center;
+}
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: calc(4 * var(--u));
+  width: 100%;
+}
+.keypad button {
+  height: calc(17 * var(--u));
+  padding: 0;
+  border: calc(2 * var(--u)) solid var(--plum);
+  border-radius: calc(4 * var(--u));
+  background: linear-gradient(#f6f2f9, #cfc8d8);
+  color: var(--plum);
+  box-shadow: 0 calc(2 * var(--u)) 0 var(--plum);
+  font: 500 max(5px, calc(7 * var(--u))) / 1 var(--font-mono);
+}
+.keypad button:active {
+  transform: translateY(calc(2 * var(--u)));
+  box-shadow: none;
+}
+.machine-button {
+  position: relative;
+  width: calc(60 * var(--u));
+  height: calc(60 * var(--u));
+  margin-block: calc(4 * var(--u)) calc(8 * var(--u));
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ff7a6e 0 22%, var(--red) 23%);
+  color: var(--cream);
+  box-shadow:
+    inset calc(-5 * var(--u)) calc(-7 * var(--u)) 0 #30203d3d,
+    0 calc(5 * var(--u)) 0 var(--plum),
+    0 0 0 calc(4 * var(--u)) #c9c2d1,
+    0 calc(5 * var(--u)) 0 calc(4 * var(--u)) #8f879a;
+  font: 400 max(7px, calc(10 * var(--u))) var(--font-display);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+.machine-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.machine-button:active:not(:disabled) {
+  transform: translateY(calc(4 * var(--u)));
+  box-shadow:
+    inset calc(-3 * var(--u)) calc(-3 * var(--u)) 0 #30203d3d,
+    0 calc(1 * var(--u)) 0 var(--plum),
+    0 0 0 calc(4 * var(--u)) #c9c2d1,
+    0 calc(1 * var(--u)) 0 calc(4 * var(--u)) #8f879a;
+}
+.machine-button:disabled {
+  cursor: wait;
+}
+.machine-wrap[data-phase="ready"] .machine-button {
+  animation: button-beckon 2.6s ease-in-out 1.2s infinite;
+}
+.coin-return {
+  display: grid;
+  justify-items: center;
+  gap: calc(3 * var(--u));
+}
+.coin-return span {
+  width: calc(30 * var(--u));
+  height: calc(12 * var(--u));
+  border: calc(3 * var(--u)) solid var(--plum);
+  border-radius: calc(3 * var(--u)) calc(3 * var(--u)) calc(8 * var(--u)) calc(8 * var(--u));
+  background: var(--ink);
+}
+
+/* ---------- Main display: the screen you actually read ---------- */
+.machine-display {
+  display: grid;
+  place-items: center;
+  min-height: calc(44 * var(--u));
+  margin-top: calc(10 * var(--u));
+  padding: calc(3 * var(--u)) calc(8 * var(--u));
+  overflow: hidden;
+  border: calc(3 * var(--u)) solid var(--plum);
+  border-radius: calc(4 * var(--u));
+  background:
+    repeating-linear-gradient(transparent 0 calc(2 * var(--u)), rgb(0 0 0 / 0.22) calc(2 * var(--u)) calc(3 * var(--u))),
+    var(--ink);
+  color: var(--mint);
+  text-shadow: 0 0 7px rgb(169 232 197 / 0.6);
+  font: 500 max(10px, calc(14 * var(--u))) / 1.1 var(--font-mono);
+  letter-spacing: 0.05em;
+  text-align: center;
+}
+.machine-display span::after {
+  content: "_";
+  margin-left: 0.15em;
+  animation: cursor-blink 1s steps(1) infinite;
+}
+.machine-display.is-quip,
+.machine-wrap[data-phase="selecting"] .machine-display,
+.machine-wrap[data-phase="dispensing"] .machine-display {
+  color: var(--yellow);
+  text-shadow: 0 0 7px rgb(255 216 77 / 0.6);
+}
+
+/* ---------- Delivery bin ---------- */
+.tray {
+  margin-top: calc(10 * var(--u));
+  padding: calc(6 * var(--u)) calc(18 * var(--u)) calc(4 * var(--u));
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-radius: calc(8 * var(--u)) calc(8 * var(--u)) calc(12 * var(--u)) calc(12 * var(--u));
+  background: var(--red-deep);
+}
+.tray-label {
+  display: block;
+  margin-bottom: calc(4 * var(--u));
+  color: var(--cream);
+  font: 500 max(5px, calc(7 * var(--u))) / 1 var(--font-mono);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+.tray-hole {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(68 * var(--u));
+  padding: 0;
+  overflow: hidden;
+  border: calc(4 * var(--u)) solid var(--plum);
+  border-radius: calc(8 * var(--u)) calc(8 * var(--u)) calc(20 * var(--u)) calc(20 * var(--u));
+  background: var(--ink);
+  box-shadow: inset 0 calc(14 * var(--u)) #100c13;
+}
+/* The push flap: tinted plastic hinged at the top. It swings when something lands. */
+.tray-flap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 52%;
+  border-bottom: calc(2 * var(--u)) solid rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.07);
+  transform-origin: top;
+  pointer-events: none;
+}
+.tray-item {
+  position: absolute;
+  bottom: calc(-20 * var(--u));
+  left: calc(50% - 40 * var(--u));
+  width: calc(80 * var(--u));
+  height: calc(80 * var(--u));
+  transition: transform 0.2s ease;
+  animation: tray-land 0.62s cubic-bezier(0.3, 0, 0.6, 1);
+}
+button.tray-hole:hover .tray-item {
+  transform: translateY(calc(-6 * var(--u))) rotate(-4deg);
+}
+
+/* ---------- Kick plate ---------- */
+.kick-plate {
+  display: grid;
+  gap: calc(4 * var(--u));
+  margin-top: calc(8 * var(--u));
+  justify-items: center;
+}
+.vents {
+  width: 70%;
+  height: calc(14 * var(--u));
+  border: calc(2.5 * var(--u)) solid var(--plum);
+  border-radius: calc(4 * var(--u));
+  background: repeating-linear-gradient(90deg, #30203d 0 calc(3 * var(--u)), #8a2a24 calc(3 * var(--u)) calc(9 * var(--u)));
+}
+.kick-plate small {
+  color: var(--cream);
+  font: 500 max(4px, calc(5.5 * var(--u))) / 1 var(--font-mono);
+  letter-spacing: 0.06em;
+  opacity: 0.85;
+}
+
+/* ---------- Stickers: flat on the surface, so only a hairline edge, no drop shadow ---------- */
+.sticker {
+  position: absolute;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  border: calc(2.5 * var(--u)) solid var(--plum);
+  border-radius: 50%;
+  color: var(--plum);
+  box-shadow: 0 calc(1 * var(--u)) 0 rgb(48 32 61 / 0.25);
+  font: 400 calc(8 * var(--u)) / 1 var(--font-display);
+  text-align: center;
+  pointer-events: none;
+}
+.sticker-useful {
+  top: calc(5 * var(--u));
+  left: calc(5 * var(--u));
+  width: calc(44 * var(--u));
+  height: calc(44 * var(--u));
+  background: var(--mint);
+  font-size: calc(7 * var(--u));
+  rotate: -14deg;
+}
+.sticker-free {
+  bottom: calc(26 * var(--u));
+  left: calc(2 * var(--u));
+  z-index: 4;
+  width: calc(56 * var(--u));
+  height: calc(56 * var(--u));
+  background: var(--lavender);
+  rotate: -9deg;
+}
+
+/* ---------- Choreography (timings mirror useVendingMachine) ---------- */
+
+/* selecting: motor spins up, items jiggle, the selector scans every slot, then blinks on the chosen one */
+.machine-wrap[data-phase="selecting"] .machine {
+  animation: motor-start 0.72s ease-in-out;
+}
+.machine-wrap[data-phase="selecting"] .status-light,
+.machine-wrap[data-phase="dispensing"] .status-light {
+  background: var(--yellow);
+  animation: status-pulse 0.36s ease-in-out infinite alternate;
+}
+.machine-wrap[data-phase="selecting"] .machine-glass,
+.machine-wrap[data-phase="dispensing"] .machine-glass {
+  box-shadow:
+    inset 0 0 0 calc(6 * var(--u)) var(--yellow),
+    inset 0 0 calc(36 * var(--u)) #ffd84d99;
+}
+/* restock-in stays first in every list: an animation that remains in the list isn't restarted,
+   so items don't replay their pop-in (and vanish during its delay) each time the phase changes. */
+.machine-wrap[data-phase="selecting"] .slot .collectible-art {
+  animation:
+    restock-in 0.45s var(--ease-pop) calc(var(--i) * 40ms) both,
+    item-jiggle 0.18s ease-in-out calc(var(--i) * 20ms) 3;
+}
+.machine-wrap[data-phase="selecting"] .slot-label {
+  animation: label-scan 0.3s steps(1) calc(var(--i) * 34ms) both;
+}
+.machine-wrap[data-phase="selecting"] .slot.is-chosen .slot-label,
+.machine-wrap[data-phase="dispensing"] .slot.is-chosen .slot-label {
+  animation: label-blink 0.2s steps(1) 0.46s infinite;
+}
+
+/* dispensing: the coil turns, the item tips off the ledge and falls under gravity, clipped by the glass */
+.slot.is-chosen {
+  --fall: calc((4 - var(--row)) * 84 * var(--u) + 24 * var(--u));
+  z-index: 3;
+}
+.machine-wrap[data-phase="dispensing"] .slot.is-chosen .collectible-art {
+  animation:
+    restock-in 0.45s var(--ease-pop) calc(var(--i) * 40ms) both,
+    item-tip 0.22s ease-out forwards,
+    item-fall 0.4s cubic-bezier(0.55, 0, 1, 0.45) 0.22s forwards;
+}
+.machine-wrap[data-phase="dispensing"] .slot.is-chosen .coil-front {
+  animation: coil-turn 0.22s ease-in-out 2;
+}
+.machine-wrap[data-phase="dispensing"] .machine {
+  animation: motor-hum 0.1s linear 6;
+}
+.machine-wrap[data-phase="dispensing"] .tray-hole {
+  animation: tray-open 0.65s ease-in-out;
+}
+
+/* dropped: it lands: the cabinet thumps, the flap swings, the status light settles */
+.machine-wrap[data-phase="dropped"] .machine {
+  animation: cabinet-thump 0.4s ease-out;
+}
+.machine-wrap[data-phase="dropped"] .tray-flap {
+  animation: flap-swing 0.55s ease-out 0.12s;
+}
+.machine-wrap[data-phase="dropped"] .status-light {
+  background: var(--mint);
+  box-shadow:
+    0 0 0 calc(3 * var(--u)) #a9e8c54d,
+    0 0 calc(14 * var(--u)) var(--mint);
+}
+
+/* ---------- Night: the cabinet falls into shade; its lit parts glow ---------- */
+[data-time="night"] .machine::after {
+  content: "";
+  position: absolute;
+  inset: calc(-5 * var(--u));
+  z-index: 5;
+  border-radius: inherit;
+  background: #2b2560;
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+  pointer-events: none;
+}
+[data-time="night"] .machine-header,
+[data-time="night"] .machine-glass,
+[data-time="night"] .machine-display,
+[data-time="night"] .panel-lcd,
+[data-time="night"] .machine-button {
+  z-index: 6;
+}
+[data-time="night"] .panel-lcd,
+[data-time="night"] .machine-button {
+  position: relative;
+}
+[data-time="night"] .machine-header {
+  box-shadow:
+    inset 0 calc(-6 * var(--u)) 0 rgb(48 32 61 / 0.12),
+    inset 0 calc(4 * var(--u)) 0 rgb(255 255 255 / 0.55),
+    0 0 calc(26 * var(--u)) rgb(255 216 77 / 0.55);
+}
+[data-time="night"] .machine-glass {
+  box-shadow:
+    inset 0 0 0 calc(6 * var(--u)) var(--mint),
+    inset 0 calc(14 * var(--u)) calc(18 * var(--u)) rgb(48 32 61 / 0.2),
+    0 0 calc(30 * var(--u)) rgb(255 240 200 / 0.5);
+}
+[data-time="night"] .machine-display {
+  box-shadow: 0 0 calc(18 * var(--u)) rgb(169 232 197 / 0.35);
+}
+[data-time="night"] .machine-button {
+  box-shadow:
+    inset calc(-5 * var(--u)) calc(-7 * var(--u)) 0 #30203d3d,
+    0 calc(5 * var(--u)) 0 var(--plum),
+    0 0 0 calc(4 * var(--u)) #c9c2d1,
+    0 calc(5 * var(--u)) 0 calc(4 * var(--u)) #8f879a,
+    0 0 calc(22 * var(--u)) rgb(240 68 56 / 0.7);
+}
+[data-time="night"] .machine-cast {
+  opacity: 0;
+}
+[data-time="night"] .machine-spill {
+  opacity: 1;
+}

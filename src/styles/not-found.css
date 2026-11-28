@@ -1,0 +1,32 @@
+.not-found {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 72px var(--gutter);
+  background: var(--paper);
+  text-align: center;
+}
+.not-found-code {
+  display: flex;
+  align-items: center;
+  color: var(--red);
+  -webkit-text-stroke: 3px var(--plum);
+  font: 400 clamp(110px, 20vw, 230px) / 0.8 var(--font-display);
+}
+.not-found-code .collectible-art {
+  width: 1em;
+  height: 1em;
+  margin: 0 -0.04em;
+  animation: wobble 2.4s ease-in-out infinite;
+}
+.not-found h1 {
+  margin: 28px 0 10px;
+  font: 400 clamp(28px, 5vw, 56px) / 1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.not-found p {
+  max-width: 440px;
+  margin: 0 0 26px;
+  font-size: 18px;
+  line-height: 1.45;
+}
